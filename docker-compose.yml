@@ -23,7 +23,7 @@ services:
   # 用法: docker compose --profile dev up
   dev:
     profiles: ["dev"]
-    image: node:20-alpine
+    image: m.daocloud.io/docker.io/node:22-alpine
     container_name: cnc-simulator-dev
     working_dir: /app
     volumes:

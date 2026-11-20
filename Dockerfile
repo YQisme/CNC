@@ -1,5 +1,5 @@
 # ---- build ----
-FROM node:20-alpine AS build
+FROM m.daocloud.io/docker.io/node:22-alpine AS build
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ ENV VITE_BASE_PATH=/
 RUN yarn build
 
 # ---- runtime ----
-FROM nginx:1.27-alpine
+FROM m.daocloud.io/docker.io/nginx:1.27-alpine
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
