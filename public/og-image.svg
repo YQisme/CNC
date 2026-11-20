@@ -97,5 +97,5 @@
   <!-- Bottom bar -->
   <rect x="0" y="600" width="1280" height="40" fill="#050810"/>
   <text x="90" y="626" font-family="'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500" fill="#64748b">Next.js • Three.js • react-three-fiber • TypeScript • 100% client-side</text>
-  <text x="1190" y="626" font-family="'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="600" fill="#475569" text-anchor="end">github.com/rudra496/cnc</text>
+  <text x="1190" y="626" font-family="'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="600" fill="#475569" text-anchor="end">code.yzkj.hk/yq/cnc</text>
 </svg>

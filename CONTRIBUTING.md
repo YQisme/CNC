@@ -12,7 +12,7 @@ CNC 模拟器  的目标是让 CNC 教育免费、人人可及。无论是缺陷
 
 ```bash
 # 1. Fork 并克隆
-git clone https://github.com/<YOUR_USERNAME>/cnc.git
+git clone https://code.yzkj.hk/yq/cnc.git
 cd cnc
 
 # 2. 安装依赖
@@ -33,7 +33,7 @@ git checkout -b fix/my-improvement
 
 1. **搜索已有 Issue**，避免重复。
 2. 先试用最新的 **`main`** 分支 — 问题可能已经修好。
-3. 打开一份 [缺陷报告](https://github.com/rudra496/cnc/issues/new?labels=bug&template=bug_report.md)，并包含：
+3. 打开一份 [缺陷报告](https://code.yzkj.hk/yq/cnc/-/issues/new)，并包含：
    - 你期望发生什么
    - 实际发生了什么
    - 复现步骤
@@ -45,7 +45,7 @@ git checkout -b fix/my-improvement
 
 ## 💡 提出改进建议
 
-有想法？请先 [发起讨论](https://github.com/rudra496/cnc/discussions) — 这是在写代码前评估兴趣的最佳方式。大致达成共识后，再开一份 [功能请求](https://github.com/rudra496/cnc/issues/new?labels=enhancement&template=feature_request.md)。
+有想法？请先 [开 Issue 讨论](https://code.yzkj.hk/yq/cnc/-/issues) — 这是在写代码前评估兴趣的最佳方式。大致达成共识后，再开一份 [功能请求](https://code.yzkj.hk/yq/cnc/-/issues/new)。
 
 ---
 
@@ -60,7 +60,7 @@ git checkout -b fix/my-improvement
 - 🧪 用不同 G-code 程序测试模拟器并反馈问题
 
 ### 代码贡献
-- 🛠️ 修复一个 [缺陷](https://github.com/rudra496/cnc/issues?q=is:issue+label:bug)
+- 🛠️ 修复一个 [缺陷](https://code.yzkj.hk/yq/cnc/-/issues/?label_name[]=bug)
 - ➕ 在 `src/lib/cnc/examples.ts` 中新增**示例 G-code 程序**
 - 🔧 在 `src/lib/cnc/tools.ts` 中新增**刀具定义**
 - 🧱 在 `src/lib/cnc/materials.ts` 中新增**材料**
@@ -68,9 +68,9 @@ git checkout -b fix/my-improvement
 - 🎯 改进 **G-code 解析器**（`src/lib/cnc/parser.ts`）以支持更多代码
 
 ### 关注这些标签
-- [`good first issue`](https://github.com/rudra496/cnc/labels/good%20first%20issue) — 适合新手
-- [`help wanted`](https://github.com/rudra496/cnc/labels/help%20wanted) — 欢迎社区协助
-- [`enhancement`](https://github.com/rudra496/cnc/labels/enhancement) — 新功能
+- [`good first issue`](https://code.yzkj.hk/yq/cnc/-/labels) — 适合新手
+- [`help wanted`](https://code.yzkj.hk/yq/cnc/-/labels) — 欢迎社区协助
+- [`enhancement`](https://code.yzkj.hk/yq/cnc/-/labels) — 新功能
 
 ---
 

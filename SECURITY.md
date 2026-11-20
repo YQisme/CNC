@@ -13,8 +13,8 @@ CNC 模拟器  是一款**100% 客户端** Web 应用 — 完全在浏览器中�
 
 即便是客户端应用，我们也认真对待安全。若发现安全漏洞，请负责任地报告：
 
-1. **请勿公开提交 GitHub Issue。**
-2. 发送邮件，或通过 GitHub 安全页 [创建私密安全公告](https://github.com/rudra496/cnc/security/advisories/new)。
+1. **请勿公开提交 Issue。**
+2. 发送邮件，或通过 GitLab [创建私密安全 Issue](https://code.yzkj.hk/yq/cnc/-/issues/new)。
 3. 请包含清晰的问题描述、复现步骤，以及潜在影响。
 
 你应在 **72 小时内**收到回复。请在公开披露前留出调查与修复时间。

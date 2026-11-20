@@ -99,7 +99,7 @@ SF-260H 与华中实机 Sample 的轴命名差异（实机多为 B/C，仿真按
 
 ```bash
 # 克隆
-git clone https://github.com/YQisme/CNC.git
+git clone https://code.yzkj.hk/yq/cnc.git
 cd CNC
 
 # 安装依赖

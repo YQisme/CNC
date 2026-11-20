@@ -44,7 +44,7 @@ onMounted(() => {
 
       <a
         class="src-link"
-        href="https://github.com/rudra496/cnc"
+        href="https://code.yzkj.hk/yq/cnc"
         target="_blank"
         rel="noreferrer"
       >
