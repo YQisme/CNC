@@ -76,9 +76,12 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #0b0d10;
   color: #f1f5f9;
+  padding-top: env(safe-area-inset-top, 0);
+  padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
 .app-header {
@@ -267,6 +270,33 @@ onMounted(() => {
 @media (max-width: 768px) {
   .hide-sm {
     display: none !important;
+  }
+
+  .app-header {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .brand-icon {
+    height: 28px;
+    width: 28px;
+  }
+
+  .brand-text h1 {
+    font-size: 13px;
+  }
+
+  .brand-text .sub {
+    display: none;
+  }
+
+  .src-link {
+    margin-left: auto;
+    padding: 6px 8px;
+  }
+
+  .app-footer {
+    display: none;
   }
 }
 

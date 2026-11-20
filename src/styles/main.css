@@ -30,6 +30,27 @@ body,
     system-ui,
     -apple-system,
     sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html {
+  height: 100%;
+  height: 100dvh;
+}
+
+body,
+#app {
+  min-height: 100%;
+  min-height: 100dvh;
+  overscroll-behavior: none;
+}
+
+@media (max-width: 767px) {
+  button,
+  .el-button {
+    touch-action: manipulation;
+  }
 }
 
 button,

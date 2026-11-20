@@ -8,6 +8,9 @@ import {
   Layers,
   Calculator,
   FolderOpen,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-vue-next";
 import { useViewStore } from "@/stores/view";
 import { useIsMobile } from "@/hooks/useMobile";
@@ -25,6 +28,7 @@ import CncScene from "./CncScene.vue";
 const view = useViewStore();
 const isMobile = useIsMobile();
 const activeTab = ref("program");
+const controlsExpanded = ref(false);
 
 const layoutKey = computed(() =>
   isMobile.value ? "cnc-main-vertical" : "cnc-main-horizontal",
@@ -37,7 +41,7 @@ function loadRatio() {
   try {
     const raw = localStorage.getItem(layoutKey.value);
     if (!raw) {
-      viewportRatio.value = isMobile.value ? 0.5 : 0.55;
+      viewportRatio.value = isMobile.value ? 0.42 : 0.55;
       return;
     }
     const parsed = JSON.parse(raw) as unknown;
@@ -62,11 +66,14 @@ function loadRatio() {
   } catch {
     /* ignore */
   }
-  viewportRatio.value = isMobile.value ? 0.5 : 0.55;
+  viewportRatio.value = isMobile.value ? 0.42 : 0.55;
 }
 
 loadRatio();
-watch(isMobile, () => loadRatio());
+watch(isMobile, () => {
+  loadRatio();
+  if (!isMobile.value) controlsExpanded.value = false;
+});
 
 function persistRatio() {
   try {
@@ -90,12 +97,13 @@ function onPointerMove(e: PointerEvent) {
   const rect = splitRoot.value.getBoundingClientRect();
   let ratio: number;
   if (isMobile.value) {
+    // 只按视口区域量高度（不含底部控制/侧栏），用整个 split 近似即可
     ratio = (e.clientY - rect.top) / rect.height;
   } else {
     ratio = (e.clientX - rect.left) / rect.width;
   }
-  const min = isMobile.value ? 0.25 : 0.4;
-  const max = isMobile.value ? 0.75 : 0.8;
+  const min = isMobile.value ? 0.22 : 0.4;
+  const max = isMobile.value ? 0.62 : 0.8;
   viewportRatio.value = Math.min(max, Math.max(min, ratio));
 }
 
@@ -116,20 +124,24 @@ onUnmounted(() => {
 
 const viewportStyle = computed(() =>
   isMobile.value
-    ? { height: `${viewportRatio.value * 100}%`, width: "100%" }
+    ? { height: `${viewportRatio.value * 100}%`, width: "100%", flexShrink: "0" }
     : { width: `${viewportRatio.value * 100}%`, height: "100%" },
 );
 
 const sidebarStyle = computed(() =>
   isMobile.value
-    ? { height: `${(1 - viewportRatio.value) * 100}%`, width: "100%" }
+    ? { flex: "1 1 0", width: "100%", minHeight: "0" }
     : { width: `${(1 - viewportRatio.value) * 100}%`, height: "100%" },
 );
+
+function toggleControls() {
+  controlsExpanded.value = !controlsExpanded.value;
+}
 </script>
 
 <template>
-  <div class="cnc-layout">
-    <div class="control-rail">
+  <div class="cnc-layout" :class="{ mobile: isMobile }">
+    <div v-if="!isMobile" class="control-rail desktop">
       <ControlBar />
     </div>
 
@@ -151,12 +163,37 @@ const sidebarStyle = computed(() =>
         @pointerdown="onPointerDown"
       />
 
+      <div
+        v-if="isMobile"
+        class="control-rail mobile"
+        :class="{ expanded: controlsExpanded }"
+      >
+        <div class="control-body">
+          <ControlBar compact :expanded="controlsExpanded" />
+        </div>
+        <button
+          type="button"
+          class="controls-toggle"
+          @click="toggleControls"
+        >
+          <SlidersHorizontal class="h-3.5 w-3.5" />
+          <span>{{ controlsExpanded ? "收起控制台" : "展开控制台" }}</span>
+          <ChevronUp v-if="controlsExpanded" class="ml-auto h-3.5 w-3.5" />
+          <ChevronDown v-else class="ml-auto h-3.5 w-3.5" />
+        </button>
+      </div>
+
       <div class="sidebar-pane" :style="sidebarStyle">
-        <el-tabs v-model="activeTab" class="cnc-tabs">
+        <el-tabs
+          v-model="activeTab"
+          class="cnc-tabs"
+          :class="{ mobile: isMobile }"
+        >
           <el-tab-pane name="program">
             <template #label>
               <span class="tab-label">
-                <Terminal class="h-3 w-3 text-cyan-400" /> 程序
+                <Terminal class="h-3 w-3 text-cyan-400" />
+                <span class="tab-text">程序</span>
               </span>
             </template>
             <ProgramPanel />
@@ -164,7 +201,8 @@ const sidebarStyle = computed(() =>
           <el-tab-pane name="library" lazy>
             <template #label>
               <span class="tab-label">
-                <FolderOpen class="h-3 w-3 text-amber-400" /> 程序库
+                <FolderOpen class="h-3 w-3 text-amber-400" />
+                <span class="tab-text">程序库</span>
               </span>
             </template>
             <ProgramManager />
@@ -172,7 +210,8 @@ const sidebarStyle = computed(() =>
           <el-tab-pane name="tools" lazy>
             <template #label>
               <span class="tab-label">
-                <Wrench class="h-3 w-3 text-purple-400" /> 刀具
+                <Wrench class="h-3 w-3 text-purple-400" />
+                <span class="tab-text">刀具</span>
               </span>
             </template>
             <ToolManager />
@@ -180,7 +219,8 @@ const sidebarStyle = computed(() =>
           <el-tab-pane name="materials" lazy>
             <template #label>
               <span class="tab-label">
-                <Layers class="h-3 w-3 text-emerald-400" /> 材料
+                <Layers class="h-3 w-3 text-emerald-400" />
+                <span class="tab-text">材料</span>
               </span>
             </template>
             <MaterialPanel />
@@ -188,7 +228,8 @@ const sidebarStyle = computed(() =>
           <el-tab-pane name="feeds" lazy>
             <template #label>
               <span class="tab-label">
-                <Calculator class="h-3 w-3 text-pink-400" /> 进给
+                <Calculator class="h-3 w-3 text-pink-400" />
+                <span class="tab-text">进给</span>
               </span>
             </template>
             <FeedsCalculator />
@@ -196,7 +237,8 @@ const sidebarStyle = computed(() =>
           <el-tab-pane name="reference" lazy>
             <template #label>
               <span class="tab-label">
-                <BookOpen class="h-3 w-3 text-blue-400" /> 参考手册
+                <BookOpen class="h-3 w-3 text-blue-400" />
+                <span class="tab-text">参考</span>
               </span>
             </template>
             <CodeReference />
@@ -204,7 +246,8 @@ const sidebarStyle = computed(() =>
           <el-tab-pane name="guide" lazy>
             <template #label>
               <span class="tab-label">
-                <GraduationCap class="h-3 w-3 text-rose-400" /> 指南
+                <GraduationCap class="h-3 w-3 text-rose-400" />
+                <span class="tab-text">指南</span>
               </span>
             </template>
             <GuidePanel />
@@ -224,7 +267,10 @@ const sidebarStyle = computed(() =>
   min-height: 0;
   overflow: hidden;
 }
-.control-rail {
+.cnc-layout.mobile {
+  flex-direction: column;
+}
+.control-rail.desktop {
   width: 16rem;
   flex-shrink: 0;
   height: 100%;
@@ -232,6 +278,45 @@ const sidebarStyle = computed(() =>
   border-right: 1px solid rgba(255, 255, 255, 0.1);
   background: linear-gradient(to bottom, #15181d, #0d0f13);
   scrollbar-width: thin;
+}
+.control-rail.mobile {
+  flex-shrink: 0;
+  width: 100%;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(to bottom, #15181d, #0d0f13);
+  max-height: none;
+  overflow: hidden;
+}
+.control-rail.mobile.expanded {
+  max-height: min(48vh, 380px);
+  display: flex;
+  flex-direction: column;
+}
+.control-rail.mobile.expanded .control-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.controls-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.25);
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.controls-toggle:active {
+  background: rgba(255, 255, 255, 0.04);
 }
 .split-root {
   flex: 1;
@@ -257,8 +342,8 @@ const sidebarStyle = computed(() =>
   height: 100%;
   width: 100%;
   background: #0b0d10;
-  /* 把 HUD 与 WebGL 画布隔离到独立合成层，减少视角拖动时半透明叠层闪烁 */
   isolation: isolate;
+  touch-action: none;
 }
 .viewport-wrap :deep(canvas) {
   width: 100% !important;
@@ -269,13 +354,14 @@ const sidebarStyle = computed(() =>
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.05);
   z-index: 5;
+  touch-action: none;
 }
 .split-root.horizontal > .split-handle {
   width: 6px;
   cursor: col-resize;
 }
 .split-root.vertical > .split-handle {
-  height: 6px;
+  height: 8px;
   cursor: row-resize;
 }
 .split-handle:hover,
@@ -330,5 +416,28 @@ const sidebarStyle = computed(() =>
 .cnc-tabs :deep(.el-tab-pane) {
   height: 100%;
   overflow: hidden;
+}
+.cnc-tabs.mobile :deep(.el-tabs__header) {
+  padding: 4px 4px 4px 6px;
+}
+.cnc-tabs.mobile :deep(.el-tabs__nav-scroll) {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.cnc-tabs.mobile :deep(.el-tabs__nav-scroll::-webkit-scrollbar) {
+  display: none;
+}
+.cnc-tabs.mobile :deep(.el-tabs__item) {
+  padding: 6px 8px;
+  min-height: 36px;
+}
+.cnc-tabs.mobile .tab-label {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 9px;
+}
+.cnc-tabs.mobile .tab-text {
+  line-height: 1;
 }
 </style>

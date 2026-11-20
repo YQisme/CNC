@@ -18,6 +18,7 @@ import {
   importProgramFile,
 } from "@/lib/cnc/programStore";
 import { getToolByNumber } from "@/lib/cnc/tools";
+import { useIsMobile } from "@/hooks/useMobile";
 import { cn } from "@/lib/utils";
 import GCodeEditor from "./GCodeEditor.vue";
 
@@ -28,6 +29,7 @@ const DIFFICULTY_COLOR: Record<string, string> = {
 };
 
 const sim = useSimStore();
+const isMobile = useIsMobile();
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
 const currentExample = computed(() =>
@@ -141,7 +143,7 @@ async function handleImportFile(e: Event) {
       </div>
 
       <p
-        v-if="currentExample?.description"
+        v-if="currentExample?.description && !isMobile"
         class="mb-2 text-[11px] leading-relaxed text-slate-400"
       >
         {{ currentExample.description }}
@@ -232,7 +234,7 @@ async function handleImportFile(e: Event) {
           </div>
         </div>
         <div
-          v-else
+          v-else-if="!isMobile"
           class="flex items-center gap-1.5 rounded-md border border-emerald-500/20 bg-emerald-500/5 px-2 py-1 text-[10px] text-emerald-300"
         >
           <CheckCircle2 class="h-3 w-3" />
