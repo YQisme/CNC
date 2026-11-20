@@ -89,10 +89,16 @@ const modes: { id: MachineMode; label: string; tip: string }[] = [
 ];
 
 function modeClass(id: MachineMode, active: boolean) {
-  if (!active) return "text-slate-500 hover:text-slate-300";
-  if (id === "run") return "bg-emerald-500/20 text-emerald-300";
-  if (id === "dry_run") return "bg-amber-500/20 text-amber-300";
-  return "bg-rose-500/20 text-rose-300";
+  if (!active) {
+    return "text-slate-500 hover:bg-white/5 hover:text-slate-300";
+  }
+  if (id === "run") {
+    return "bg-emerald-500/25 text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.35)]";
+  }
+  if (id === "dry_run") {
+    return "bg-amber-500/25 text-amber-300 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.35)]";
+  }
+  return "bg-rose-500/25 text-rose-300 shadow-[inset_0_0_0_1px_rgba(251,113,133,0.35)]";
 }
 
 const lastRef = ref<number | null>(null);
@@ -336,36 +342,11 @@ function setWorkpieceDim(key: "width" | "depth" | "height", raw: string | number
         </el-select>
       </div>
 
-      <div class="flex items-center justify-between gap-1.5">
-        <el-tooltip content="选择停止 (M01)" placement="top">
-          <el-button
-            circle
-            :class="
-              cn(
-                'h-9 w-9 border border-white/10 bg-white/5 text-slate-200',
-                sim.optionalStop && 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200',
-              )
-            "
-            @click="sim.toggleOptionalStop()"
-          >
-            <PauseCircle class="h-4 w-4" />
-          </el-button>
-        </el-tooltip>
-        <el-tooltip content="跳过程序段 (/)" placement="top">
-          <el-button
-            circle
-            :class="
-              cn(
-                'h-9 w-9 border border-white/10 bg-white/5 text-slate-200',
-                sim.blockSkip && 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200',
-              )
-            "
-            @click="sim.toggleBlockSkip()"
-          >
-            <OctagonX class="h-4 w-4" />
-          </el-button>
-        </el-tooltip>
-        <div class="ml-auto flex items-center gap-0.5 rounded-md border border-white/10 bg-black/50 p-0.5">
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+          运行模式
+        </span>
+        <div class="grid grid-cols-3 gap-1 rounded-md border border-white/10 bg-black/50 p-1">
           <el-tooltip
             v-for="m in modes"
             :key="m.id"
@@ -376,19 +357,56 @@ function setWorkpieceDim(key: "width" | "depth" | "height", raw: string | number
               type="button"
               :class="
                 cn(
-                  'flex h-7 items-center gap-1 rounded px-2 text-[10px] font-semibold uppercase tracking-wider transition-colors',
+                  'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-sm px-1 py-1.5 text-[10px] font-semibold tracking-wide transition-colors',
                   modeClass(m.id, sim.machineMode === m.id),
                 )
               "
               @click="sim.setMachineMode(m.id)"
             >
-              <Play v-if="m.id === 'run'" class="h-3 w-3" />
-              <FlaskConical v-else-if="m.id === 'dry_run'" class="h-3 w-3" />
-              <Lock v-else class="h-3 w-3" />
-              {{ m.label }}
+              <Play v-if="m.id === 'run'" class="h-3.5 w-3.5 shrink-0" />
+              <FlaskConical v-else-if="m.id === 'dry_run'" class="h-3.5 w-3.5 shrink-0" />
+              <Lock v-else class="h-3.5 w-3.5 shrink-0" />
+              <span class="truncate leading-none">{{ m.label }}</span>
             </button>
           </el-tooltip>
         </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <el-tooltip content="选择停止 (M01)" placement="top">
+          <button
+            type="button"
+            :class="
+              cn(
+                'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border text-[10px] font-semibold transition-colors',
+                sim.optionalStop
+                  ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200'
+                  : 'border-white/10 bg-white/5 text-slate-400 hover:text-slate-200',
+              )
+            "
+            @click="sim.toggleOptionalStop()"
+          >
+            <PauseCircle class="h-3.5 w-3.5 shrink-0" />
+            M01
+          </button>
+        </el-tooltip>
+        <el-tooltip content="跳过程序段 (/)" placement="top">
+          <button
+            type="button"
+            :class="
+              cn(
+                'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border text-[10px] font-semibold transition-colors',
+                sim.blockSkip
+                  ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200'
+                  : 'border-white/10 bg-white/5 text-slate-400 hover:text-slate-200',
+              )
+            "
+            @click="sim.toggleBlockSkip()"
+          >
+            <OctagonX class="h-3.5 w-3.5 shrink-0" />
+            跳过
+          </button>
+        </el-tooltip>
       </div>
     </div>
 
