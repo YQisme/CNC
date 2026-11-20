@@ -4,7 +4,7 @@ stages:
 
 variables:
   # 起始宿主机端口；占用时自动 +1 顺延（最多尝试 100 个）
-  CNC_PORT: "18000"
+  CNC_PORT: "18003"
 
 # 构建阶段：按项目 Dockerfile 多阶段构建（Yarn → Nginx 静态站）
 build:
