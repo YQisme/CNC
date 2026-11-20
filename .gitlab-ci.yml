@@ -1,0 +1,57 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  # 起始宿主机端口；占用时自动 +1 顺延（最多尝试 100 个）
+  CNC_PORT: "18000"
+
+# 构建阶段：按项目 Dockerfile 多阶段构建（Yarn → Nginx 静态站）
+build:
+  stage: build
+  script:
+    - echo "开始构建 CNC 模拟器镜像..."
+    - docker compose build web
+    - echo "镜像构建完成：cnc-simulator:latest"
+  only:
+    - main
+
+# 部署阶段：端口占用则顺延，再用 compose 启动
+deploy:
+  stage: deploy
+  script:
+    - |
+      set -e
+      echo "开始部署 CNC 模拟器..."
+
+      # 先停掉本项目旧容器，避免把自己占用的端口当成冲突
+      docker compose stop web || true
+      docker compose rm -f web || true
+
+      port_in_use() {
+        if command -v ss >/dev/null 2>&1; then
+          ss -ltn | awk '{print $4}' | grep -qE ":${1}$"
+        elif command -v netstat >/dev/null 2>&1; then
+          netstat -ltn 2>/dev/null | awk '{print $4}' | grep -qE ":${1}$"
+        else
+          (echo >/dev/tcp/127.0.0.1/"$1") >/dev/null 2>&1
+        fi
+      }
+
+      PORT="${CNC_PORT}"
+      MAX=$((PORT + 100))
+      while port_in_use "$PORT"; do
+        echo "端口 ${PORT} 已被占用，尝试 $((PORT + 1))..."
+        PORT=$((PORT + 1))
+        if [ "$PORT" -gt "$MAX" ]; then
+          echo "错误：在 ${CNC_PORT}-${MAX} 范围内未找到空闲端口"
+          exit 1
+        fi
+      done
+
+      export CNC_PORT="$PORT"
+      echo "使用端口 ${CNC_PORT}"
+      docker compose up -d --no-build --force-recreate web
+      echo "应用已部署在 http://192.168.0.12:${CNC_PORT}"
+  only:
+    - main
