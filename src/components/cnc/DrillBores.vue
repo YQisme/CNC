@@ -2,10 +2,11 @@
 /**
  * 钻孔孔壁可视化：锐边圆柱孔 + 钻尖锥底，随仿真进度加深。
  */
-import { computed, shallowRef, watch } from "vue";
+import { computed, inject, shallowRef, watch } from "vue";
 import * as THREE from "three";
 import { useLoop } from "@tresjs/core";
 import { useSimStore } from "@/stores/sim";
+import { productSceneState } from "@/lib/cnc/productHistory";
 import { extractDrillHoles, type DrillHoleSpec } from "@/lib/cnc/carve";
 import { getMaterialById } from "@/lib/cnc/materials";
 import { sampleMove } from "@/lib/cnc/parser";
@@ -15,7 +16,7 @@ const props = defineProps<{
   stockHeight: number;
 }>();
 
-const sim = useSimStore();
+const sim = inject(productSceneState) ?? useSimStore();
 
 function holeProgressDepth(
   hole: DrillHoleSpec,

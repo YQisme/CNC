@@ -1,9 +1,10 @@
 ﻿<script setup lang="ts">
-import { computed, shallowRef, watch } from "vue";
+import { computed, inject, shallowRef, watch } from "vue";
 import * as THREE from "three";
 import { useLoop, useTres } from "@tresjs/core";
 import { OrbitControls, ContactShadows, Grid } from "@tresjs/cientos";
 import { useSimStore } from "@/stores/sim";
+import { productSceneState } from "@/lib/cnc/productHistory";
 import { useViewStore } from "@/stores/view";
 import {
   createTopSurface,
@@ -43,7 +44,8 @@ function metal(color: string, rough = 0.35, metalness = 0.9) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness });
 }
 
-const sim = useSimStore();
+const sim = inject(productSceneState) ?? useSimStore();
+const props = defineProps<{ productOnly?: boolean }>();
 const view = useViewStore();
 const { camera, controls } = useTres();
 
@@ -216,7 +218,7 @@ watch(
   () => [view.cameraPreset, view.cameraNonce, cx.value, cz.value, isSf260.value] as const,
   () => {
     const preset = view.cameraPreset;
-    if (!preset) return;
+    if (props.productOnly || !preset) return;
     const cam = camera.value as THREE.PerspectiveCamera | undefined;
     if (!cam) return;
     const far = isSf260.value ? 2.55 : 1;
@@ -245,7 +247,7 @@ const prevMachineId = shallowRef<string | null>(null);
 watch(
   () => sim.machineId,
   (machineId) => {
-    if (prevMachineId.value === machineId) return;
+    if (props.productOnly || prevMachineId.value === machineId) return;
     const first = prevMachineId.value === null;
     prevMachineId.value = machineId;
     if (machineId === "sf260_5axis") view.setCameraPreset("iso");
@@ -331,9 +333,9 @@ onBeforeRender(({ delta }) => {
   <TresDirectionalLight :position="[cx - 120, 90, cz - 70]" :intensity="0.6" color="#9fdcff" />
   <TresHemisphereLight :args="['#c8d4e8', '#1a1e24', 0.45]" />
 
-  <Sf260Machine v-if="isSf260" />
+  <Sf260Machine v-if="isSf260 && !productOnly" />
 
-  <TresGroup v-else :position="[cx, 0, cz]">
+  <TresGroup v-else-if="!productOnly" :position="[cx, 0, cz]">
     <TresMesh :position="[0, frameDims.baseTopY - 30, 0]" :material="baseMat" receive-shadow cast-shadow>
       <TresBoxGeometry :args="[frameDims.wOut, 20, frameDims.dOut]" />
     </TresMesh>
@@ -355,7 +357,7 @@ onBeforeRender(({ delta }) => {
   </TresGroup>
 
   <ExplodePart
-    v-if="isSf260"
+    v-if="isSf260 && !productOnly"
     :offset="[0, -25, 55]"
     :amount="workExplodeAmt"
     name="Explode_Workzone"
@@ -406,12 +408,12 @@ onBeforeRender(({ delta }) => {
       />
       <DrillBores :stock-height="sim.workpiece.height" />
     </TresGroup>
-    <ChipDebris :table-top-y="-sim.workpiece.height" />
-    <TresGroup v-if="view.showToolpath">
+    <ChipDebris v-if="!productOnly" :table-top-y="-sim.workpiece.height" />
+    <TresGroup v-if="!productOnly && view.showToolpath">
       <TresLine v-if="feedLineGeo" :geometry="feedLineGeo" :material="feedLineMat" />
       <TresLine v-if="rapidLineGeo" :geometry="rapidLineGeo" :material="rapidLineMat" />
     </TresGroup>
-    <TresGroup ref="spindleBridgeRef" :position="[0, spindleBridgeY, 0]">
+    <TresGroup v-if="!productOnly" ref="spindleBridgeRef" :position="[0, spindleBridgeY, 0]">
       <TresMesh cast-shadow :material="housingMat">
         <TresBoxGeometry :args="[280, 16, 22]" />
       </TresMesh>
@@ -436,6 +438,7 @@ onBeforeRender(({ delta }) => {
   </template>
 
   <ContactShadows
+    v-if="!productOnly"
     :position="[cx, -sim.workpiece.height - 12, cz]"
     :opacity="0.35"
     :scale="400"
@@ -444,6 +447,7 @@ onBeforeRender(({ delta }) => {
     :resolution="512"
   />
   <Grid
+    v-if="!productOnly"
     :position="[cx, -sim.workpiece.height - 12.5, cz]"
     :args="[700, 700]"
     :cell-size="10"
@@ -458,7 +462,7 @@ onBeforeRender(({ delta }) => {
   />
   <OrbitControls
     make-default
-    :target="[cx, 0, cz]"
+    :target="[cx, productOnly ? -sim.workpiece.height / 2 : 0, cz]"
     :min-distance="10"
     :max-distance="2800"
     :min-polar-angle="0.01"

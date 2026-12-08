@@ -1,14 +1,44 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, shallowRef } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, shallowRef } from "vue";
 import { TresCanvas } from "@tresjs/core";
 import type { TresContext } from "@tresjs/core";
 import type { PerspectiveCamera } from "three";
 import SceneContents from "./SceneContents.vue";
+import { useSimStore } from "@/stores/sim";
+import { parseGCode } from "@/lib/cnc/parser";
+import { productSceneState, type ProductRecord } from "@/lib/cnc/productHistory";
+
+const props = defineProps<{ productOnly?: boolean; record?: ProductRecord }>();
+const liveSim = useSimStore();
+const record = props.record;
+const parsed = record ? parseGCode(record.source) : null;
+const sim = record && parsed ? {
+  ...liveSim.$state,
+  workpiece: record.workpiece,
+  materialId: record.materialId,
+  machineId: record.machineId,
+  originDatum: record.originDatum,
+  parseResult: parsed,
+  machineMode: "run" as const,
+  currentMoveIndex: parsed.moves.length - 1,
+  currentT: 1,
+  playing: false,
+} : liveSim;
+provide(productSceneState, sim);
 
 const host = shallowRef<HTMLElement | null>(null);
 const canvasRef = shallowRef<{ context?: TresContext } | null>(null);
 const ready = ref(false);
 const sceneKey = ref(0);
+const cameraPosition = computed<[number, number, number]>(() => {
+  if (!props.productOnly) return [230, 190, 250];
+  const { width, depth, height } = sim.workpiece;
+  const span = Math.hypot(width, depth, height);
+  const distance = span * Math.max(1, host.value ? host.value.clientHeight / Math.max(1, host.value.clientWidth) : 1);
+  const x = sim.originDatum === "front_left" ? width / 2 : 0;
+  const z = sim.originDatum === "front_left" ? -depth / 2 : 0;
+  return [x + distance, distance * 0.8 - height / 2, z + distance];
+});
 let ro: ResizeObserver | null = null;
 
 function forceResize() {
@@ -81,13 +111,13 @@ onUnmounted(() => {
       @ready="onCanvasReady"
     >
       <TresPerspectiveCamera
-        :position="[230, 190, 250]"
+        :position="cameraPosition"
         :fov="38"
         :near="1"
         :far="6000"
       />
-      <TresFog :args="['#0b0d10', 1400, 3200]" />
-      <SceneContents />
+      <TresFog v-if="!productOnly" :args="['#0b0d10', 1400, 3200]" />
+      <SceneContents :product-only="productOnly" />
     </TresCanvas>
     <div v-else class="cnc-scene-boot">正在初始化 3D 视口…</div>
   </div>

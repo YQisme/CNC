@@ -1,22 +1,57 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { Cpu, GitBranch, BookOpen, Terminal, GraduationCap, Wrench } from "lucide-vue-next";
 import { useSimStore } from "@/stores/sim";
 import { CNC_EXAMPLES } from "@/lib/cnc/examples";
 import CncLayout from "@/components/cnc/CncLayout.vue";
+import CncScene from "@/components/cnc/CncScene.vue";
+import { getMachineById } from "@/lib/cnc/machines";
+import { getMaterialById } from "@/lib/cnc/materials";
 
 const sim = useSimStore();
 const ready = ref(false);
+const productPage = ref(location.hash === "#/product");
+const selectedProductId = ref("");
+const hasProduct = computed(() => {
+  const count = sim.parseResult?.moves.length ?? 0;
+  return sim.machineMode === "run" && count > 0 && !sim.playing &&
+    sim.currentMoveIndex === count - 1 && sim.currentT >= 1;
+});
+const selectedProduct = computed(() =>
+  sim.productHistory.find((record) => record.id === selectedProductId.value) ??
+  (hasProduct.value ? undefined : sim.productHistory[0]),
+);
+const productInfo = computed(() => selectedProduct.value ?? (hasProduct.value ? sim : null));
+const completionDate = new Intl.DateTimeFormat("zh-CN", {
+  dateStyle: "medium",
+  timeStyle: "medium",
+});
+
+function updatePage() {
+  productPage.value = location.hash === "#/product";
+  if (productPage.value) {
+    sim.pause();
+    selectedProductId.value = hasProduct.value ? "" : sim.productHistory[0]?.id ?? "";
+  }
+}
 
 onMounted(() => {
   sim.loadExample(CNC_EXAMPLES[0].id);
+  updatePage();
+  window.addEventListener("hashchange", updatePage);
   ready.value = true;
 });
+onUnmounted(() => window.removeEventListener("hashchange", updatePage));
 </script>
 
 <template>
   <div class="app-root">
-    <header class="app-header">
+    <header v-if="productPage" class="app-header product-header">
+      <a class="product-link" href="#">← 返回模拟器</a>
+      <h1>加工成品</h1>
+      <span v-if="productInfo">拖动旋转 · 滚轮或双指缩放</span>
+    </header>
+    <header v-else class="app-header">
       <div class="brand">
         <div class="brand-icon">
           <Cpu :size="18" color="#fff" />
@@ -42,6 +77,8 @@ onMounted(() => {
         <span><GraduationCap :size="12" /> 学习模式</span>
       </div>
 
+      <a v-if="hasProduct" class="product-link" href="#/product">查看成品</a>
+      <a v-else class="product-link" href="#/product">加工历史</a>
       <a
         class="src-link"
         href="https://code.yzkj.hk/yq/cnc"
@@ -57,10 +94,40 @@ onMounted(() => {
         <div class="spinner" />
         <span>正在启动 CNC 模拟器 …</span>
       </div>
+      <div v-else-if="productPage" class="product-workspace">
+        <aside class="product-details" aria-label="加工历史与详情">
+          <label for="product-history">加工历史</label>
+          <select v-if="productInfo" id="product-history" v-model="selectedProductId">
+            <option v-if="hasProduct" value="">当前成品</option>
+            <option v-for="record in sim.productHistory" :key="record.id" :value="record.id">
+              {{ record.programName }} · {{ completionDate.format(record.completedAt) }}
+            </option>
+          </select>
+          <p v-if="sim.productHistorySaveFailed" role="status">
+            浏览器无法保存加工历史。本次新增记录仅在当前页面可用。
+          </p>
+          <dl v-if="productInfo">
+            <dt>程序</dt><dd>{{ productInfo.programName }}</dd>
+            <template v-if="selectedProduct">
+              <dt>完成时间</dt><dd>{{ completionDate.format(selectedProduct.completedAt) }}</dd>
+            </template>
+            <dt>机床</dt><dd>{{ getMachineById(productInfo.machineId).name }}</dd>
+            <dt>材料</dt><dd>{{ getMaterialById(productInfo.materialId).name }}</dd>
+            <dt>毛坯尺寸</dt>
+            <dd>{{ productInfo.workpiece.width }} × {{ productInfo.workpiece.depth }} × {{ productInfo.workpiece.height }} mm</dd>
+            <dt>工件原点</dt><dd>{{ productInfo.originDatum === "front_left" ? "前左" : "中心" }}</dd>
+            <dt>模拟耗时</dt><dd>{{ productInfo.elapsedTimeSec.toFixed(1) }} 秒</dd>
+          </dl>
+        </aside>
+        <div class="product-viewport">
+          <CncScene v-if="productInfo" :key="selectedProduct?.id ?? 'current'" :record="selectedProduct" product-only />
+          <div v-else class="boot">暂无加工记录。请返回模拟器并运行一次加工。</div>
+        </div>
+      </div>
       <CncLayout v-else />
     </div>
 
-    <footer class="app-footer">
+    <footer v-if="!productPage" class="app-footer">
       <span>
         CNC 模拟器  — 拖动 3D 视图环视 ·
         <kbd>Space</kbd> 播放 ·
@@ -72,6 +139,77 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.product-link {
+  flex-shrink: 0;
+  color: #a5f3fc;
+  border: 1px solid #207685;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  text-decoration: none;
+}
+.product-link:hover {
+  background: #16363e;
+}
+.product-header {
+  flex-wrap: wrap;
+}
+.product-header h1 {
+  margin: 0;
+  font-size: 16px;
+}
+.product-header span {
+  margin-left: auto;
+  color: #94a3b8;
+  font-size: 12px;
+}
+.product-workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.product-details {
+  box-sizing: border-box;
+  width: clamp(240px, 25vw, 320px);
+  flex-shrink: 0;
+  overflow: auto;
+  padding: 16px;
+  border-right: 1px solid #303944;
+  background: #15181d;
+  font-size: 13px;
+}
+.product-details select {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px;
+  border: 1px solid #465465;
+  border-radius: 6px;
+  color: inherit;
+  background: #0d0f13;
+}
+.product-details dt {
+  margin-top: 12px;
+  color: #94a3b8;
+}
+.product-details dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+.product-viewport {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+@media (max-width: 640px) {
+  .product-workspace { flex-direction: column; }
+  .product-details {
+    width: 100%;
+    max-height: 34dvh;
+    border-right: 0;
+    border-bottom: 1px solid #303944;
+  }
+}
 .app-root {
   display: flex;
   flex-direction: column;

@@ -11,6 +11,8 @@ import type {
 } from "@/lib/cnc/types";
 import type { MachineType } from "@/lib/cnc/machines";
 import { CNC_EXAMPLES, type CncExample } from "@/lib/cnc/examples";
+import { loadProductHistory, saveProductHistory } from "@/lib/cnc/productHistory";
+import { v4 as uuid } from "uuid";
 
 const RAPID_FEED = 8000;
 
@@ -106,6 +108,8 @@ export type { Workpiece, MachineMode };
 
 export const useSimStore = defineStore("sim", {
   state: () => ({
+    productHistory: loadProductHistory(),
+    productHistorySaveFailed: false,
     exampleId: CNC_EXAMPLES[0].id as string | null,
     source: CNC_EXAMPLES[0].code,
     programName: CNC_EXAMPLES[0].name,
@@ -294,13 +298,13 @@ export const useSimStore = defineStore("sim", {
       const target = p * this.cumulative.total;
       const cum = this.cumulative.cum;
       let idx = 0;
-      for (let i = 0; i < cum.length; i++) {
+      for (let i = 0; i < this.parseResult.moves.length; i++) {
         if (cum[i] <= target + 1e-6) idx = i;
         else break;
       }
       const moveStart = cum[idx] ?? 0;
       const moveDur = this.cumulative.times[idx] ?? 0;
-      const t = moveDur > 0 ? (target - moveStart) / moveDur : 0;
+      const t = p === 1 ? 1 : moveDur > 0 ? (target - moveStart) / moveDur : 0;
       const tel = telemetryAt(this.parseResult.moves, idx, Math.min(t, 1));
       this.playing = false;
       this.currentMoveIndex = idx;
@@ -411,6 +415,25 @@ export const useSimStore = defineStore("sim", {
         idx = moves.length - 1;
         t = 1;
         playing = false;
+        if (this.machineMode === "run") {
+          this.productHistory.unshift({
+            id: uuid(),
+            completedAt: Date.now(),
+            programName: this.programName,
+            source: this.source,
+            machineId: this.machineId,
+            materialId: this.materialId,
+            workpiece: { ...this.workpiece },
+            originDatum: this.originDatum,
+            elapsedTimeSec: elapsed,
+          });
+          try {
+            saveProductHistory(this.productHistory);
+            this.productHistorySaveFailed = false;
+          } catch {
+            this.productHistorySaveFailed = true;
+          }
+        }
       } else if (finishedBlock) {
         playing = false;
       }
