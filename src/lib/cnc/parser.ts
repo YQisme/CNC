@@ -202,6 +202,16 @@ export function parseGCode(source: string): ParseResult {
       ...extra,
     };
     moves.push(move);
+    if ((type === "arc_cw" || type === "arc_ccw") && move.sweep && move.startAngle !== undefined) {
+      // Arc endpoints alone miss the axis extrema, including on full circles.
+      const turn = 2 * Math.PI;
+      const direction = type === "arc_cw" ? -1 : 1;
+      for (let quadrant = 0; quadrant < 4; quadrant++) {
+        const angle = quadrant * Math.PI / 2;
+        const travel = ((direction * (angle - move.startAngle)) % turn + turn) % turn;
+        if (travel <= move.sweep) updateBounds(samplePose(move, travel / move.sweep));
+      }
+    }
     pos = { ...to };
     posA = toA;
     posC = toC;
