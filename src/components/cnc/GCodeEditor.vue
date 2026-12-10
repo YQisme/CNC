@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, type CSSProperties } from "vue";
+import { computed, onMounted, ref, watch, type CSSProperties } from "vue";
 import { useSimStore } from "@/stores/sim";
 
 type Tok = { t: string; c: string };
@@ -82,6 +82,7 @@ const gutterRef = ref<HTMLDivElement | null>(null);
 const taRef = ref<HTMLTextAreaElement | null>(null);
 
 const lines = computed(() => sim.source.split("\n"));
+const tokenizedLines = computed(() => lines.value.map((line) => tokenizeLine(line || " ")));
 
 const lineToMove = computed(() => {
   const m = new Map<number, number>();
@@ -104,6 +105,27 @@ function handleScroll() {
     gutterRef.value.scrollTop = ta.scrollTop;
   }
 }
+
+function followCurrentLine() {
+  const ta = taRef.value;
+  const row = preRef.value?.querySelector<HTMLElement>(`[data-line="${sim.currentLine}"]`);
+  if (!ta || !row || !ta.clientHeight) return;
+
+  const top = row.offsetTop;
+  if (top < ta.scrollTop || top + row.offsetHeight > ta.scrollTop + ta.clientHeight) {
+    ta.scrollTop = Math.max(0, top - (ta.clientHeight - row.offsetHeight) / 2);
+    handleScroll();
+  }
+}
+
+onMounted(followCurrentLine);
+watch(
+  () => [sim.currentLine, sim.playing] as const,
+  ([, playing], [, wasPlaying]) => {
+    if (playing || wasPlaying) followCurrentLine();
+  },
+  { flush: "post" },
+);
 
 function onLineClick(lineNo: number) {
   const mv = lineToMove.value.get(lineNo);
@@ -128,15 +150,23 @@ function tokColor(c: string) {
 </script>
 
 <template>
-  <div class="relative h-full w-full overflow-hidden bg-[#0b0d10]">
-    <div class="flex h-full">
+  <div class="flex h-full w-full flex-col overflow-hidden bg-[#0b0d10]">
+    <div class="shrink-0 border-b border-white/10 px-3 py-1.5 text-xs text-cyan-300">
+      当前执行行 <span class="font-mono tabular-nums">{{ sim.currentLine || "—" }}</span>
+    </div>
+    <div class="flex min-h-0 flex-1">
       <div
         ref="gutterRef"
         class="select-none overflow-hidden py-3 pl-3 pr-2 text-right"
         :style="{ ...FONT, color: '#475569', minWidth: '52px' }"
         aria-hidden="true"
       >
-        <div v-for="(_, i) in lines" :key="i" style="height: 20px">
+        <div
+          v-for="(_, i) in lines"
+          :key="i"
+          style="height: 20px"
+          :class="{ 'font-bold text-cyan-300': i + 1 === sim.currentLine }"
+        >
           {{ i + 1 }}
         </div>
       </div>
@@ -157,7 +187,7 @@ function tokColor(c: string) {
               boxShadow: i + 1 === sim.currentLine ? 'inset 2px 0 0 #22d3ee' : undefined,
             }"
           ><span
-              v-for="(tk, k) in tokenizeLine(ln || ' ')"
+              v-for="(tk, k) in tokenizedLines[i]"
               :key="k"
               :style="{ color: tokColor(tk.c) }"
             >{{ tk.t }}</span><template v-if="ln === ''">&#8203;</template></div></pre>
