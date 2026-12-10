@@ -51,10 +51,10 @@ const { camera, controls } = useTres();
 
 const isSf260 = computed(() => sim.machineId === "sf260_5axis");
 const cx = computed(() =>
-  sim.originDatum === "front_left" ? sim.workpiece.width / 2 : 0,
+  (sim.originDatum === "front_left" ? sim.workpiece.width / 2 : 0) + (sim.workpiece.offsetX ?? 0),
 );
 const cz = computed(() =>
-  sim.originDatum === "front_left" ? -sim.workpiece.depth / 2 : 0,
+  (sim.originDatum === "front_left" ? -sim.workpiece.depth / 2 : 0) - (sim.workpiece.offsetY ?? 0),
 );
 const workExplodeAmt = computed(
   () => explodeAmounts(view.explodeAmount, view.showShell).internal,
@@ -114,7 +114,7 @@ const liveRef = { current: new Float32Array((N + 1) * (N + 1)) };
 const lastApplied = { current: { idx: -1, t: -1 } };
 
 watch(
-  () => [sim.workpiece.width, sim.workpiece.depth, sim.originDatum] as const,
+  () => [sim.workpiece.width, sim.workpiece.depth, sim.originDatum, sim.workpiece.offsetX, sim.workpiece.offsetY] as const,
   () => {
     topSurface.value = createTopSurface(
       sim.workpiece.width,
@@ -122,6 +122,7 @@ watch(
       N,
       sim.originDatum,
     );
+    topSurface.value.geometry.translate(sim.workpiece.offsetX ?? 0, 0, -(sim.workpiece.offsetY ?? 0));
     const count = (N + 1) * (N + 1);
     topSurface.value.geometry.setAttribute(
       "color",
@@ -301,6 +302,8 @@ onBeforeRender(({ delta }) => {
     sim.workpiece.depth,
     N,
     sim.originDatum,
+    sim.workpiece.offsetX,
+    sim.workpiece.offsetY,
   );
   top.applyHeightmap(live);
   const colorAttr = top.geometry.getAttribute("color") as THREE.BufferAttribute | undefined;

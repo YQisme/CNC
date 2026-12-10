@@ -228,6 +228,8 @@ export function stampMove(
   depth: number,
   N: number,
   originDatum: OriginDatum = "front_left",
+  offsetX = 0,
+  offsetY = 0,
 ) {
   if (move.type === "dwell" || move.type === "rapid") {
     return;
@@ -251,8 +253,8 @@ export function stampMove(
         N,
         width,
         depth,
-        p.x,
-        p.y,
+        p.x - offsetX,
+        p.y - offsetY,
         tr,
         p.z,
         pointAngle,
@@ -267,7 +269,7 @@ export function stampMove(
   for (let s = 0; s <= samples; s++) {
     const t = (s / samples) * tMax;
     const p = sampleMove(move, t);
-    stampDisc(hm, N, width, depth, p.x, p.y, tr, p.z, originDatum, !drill);
+    stampDisc(hm, N, width, depth, p.x - offsetX, p.y - offsetY, tr, p.z, originDatum, !drill);
   }
 }
 
@@ -339,7 +341,7 @@ export function buildCumulativeHeightmaps(
   const current = new Float32Array(count); // all zeros
   result.push(new Float32Array(current));
   for (const m of moves) {
-    stampMove(current, m, 1, trFn(m.tool), workpiece.width, workpiece.depth, N, originDatum);
+    stampMove(current, m, 1, trFn(m.tool), workpiece.width, workpiece.depth, N, originDatum, workpiece.offsetX, workpiece.offsetY);
     result.push(new Float32Array(current));
   }
   return result;
@@ -356,10 +358,12 @@ export function applyPartialCut(
   depth: number,
   N: number,
   originDatum: OriginDatum = "front_left",
+  offsetX = 0,
+  offsetY = 0,
 ) {
   target.set(base);
   if (move) {
-    stampMove(target, move, t, trFn(move.tool), width, depth, N, originDatum);
+    stampMove(target, move, t, trFn(move.tool), width, depth, N, originDatum, offsetX, offsetY);
   }
 }
 

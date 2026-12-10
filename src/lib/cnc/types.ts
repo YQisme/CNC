@@ -84,6 +84,8 @@ export interface Workpiece {
   width: number; // X mm
   depth: number; // Y mm
   height: number; // Z mm
+  offsetX?: number; // stock translation in program coordinates
+  offsetY?: number;
 }
 
 export type MachineMode = "run" | "dry_run" | "machine_lock";

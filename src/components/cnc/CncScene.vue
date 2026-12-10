@@ -35,8 +35,8 @@ const cameraPosition = computed<[number, number, number]>(() => {
   const { width, depth, height } = sim.workpiece;
   const span = Math.hypot(width, depth, height);
   const distance = span * Math.max(1, host.value ? host.value.clientHeight / Math.max(1, host.value.clientWidth) : 1);
-  const x = sim.originDatum === "front_left" ? width / 2 : 0;
-  const z = sim.originDatum === "front_left" ? -depth / 2 : 0;
+  const x = (sim.originDatum === "front_left" ? width / 2 : 0) + (sim.workpiece.offsetX ?? 0);
+  const z = (sim.originDatum === "front_left" ? -depth / 2 : 0) - (sim.workpiece.offsetY ?? 0);
   return [x + distance, distance * 0.8 - height / 2, z + distance];
 });
 let ro: ResizeObserver | null = null;

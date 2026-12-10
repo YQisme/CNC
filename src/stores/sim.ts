@@ -11,10 +11,38 @@ import type {
 } from "@/lib/cnc/types";
 import type { MachineType } from "@/lib/cnc/machines";
 import { CNC_EXAMPLES, type CncExample } from "@/lib/cnc/examples";
+import { toolRadius } from "@/lib/cnc/tools";
 import { loadProductHistory, saveProductHistory } from "@/lib/cnc/productHistory";
 import { v4 as uuid } from "uuid";
 
 const RAPID_FEED = 8000;
+
+function fitWorkpiece(program: ParseResult, datum: OriginDatum): Workpiece {
+  const { minX, maxX, minY, maxY, minZ } = program.bounds;
+  let clearance = 2;
+  for (const move of program.moves) {
+    if (move.type !== "rapid" && move.type !== "dwell") {
+      clearance = Math.max(clearance, toolRadius(move.tool) + 2);
+    }
+  }
+  const height = Math.max(5, Math.ceil(-minZ + 2));
+  if (datum === "center") {
+    return {
+      width: Math.max(10, Math.ceil(2 * (Math.max(-minX, maxX) + clearance))),
+      depth: Math.max(10, Math.ceil(2 * (Math.max(-minY, maxY) + clearance))),
+      height,
+    };
+  }
+  const offsetX = Math.floor(minX - clearance);
+  const offsetY = Math.floor(minY - clearance);
+  return {
+    width: Math.max(10, Math.ceil(maxX + clearance - offsetX)),
+    depth: Math.max(10, Math.ceil(maxY + clearance - offsetY)),
+    height,
+    offsetX,
+    offsetY,
+  };
+}
 
 function moveTimeSec(m: Move): number {
   if (m.type === "dwell") return m.dwell ?? 0;
@@ -171,23 +199,16 @@ export const useSimStore = defineStore("sim", {
       const patch = applyProgram(code, this.workpiece);
       const parseRes = patch.parseResult;
       let datum: OriginDatum = this.originDatum;
-      let newWorkpiece = this.workpiece;
-      if (parseRes?.bounds) {
-        const { minX, maxX, minY, maxY, minZ } = parseRes.bounds;
-        if (minX >= -5 && minY >= -5) {
-          datum = "front_left";
-          newWorkpiece = {
-            width: Math.max(100, Math.ceil(maxX + 25)),
-            depth: Math.max(100, Math.ceil(maxY + 25)),
-            height: Math.max(20, Math.ceil(Math.abs(Math.min(0, minZ)) + 10)),
-          };
-        }
+      if (parseRes.ok && parseRes.moves.length > 0) {
+        const { minX, minY } = parseRes.bounds;
+        const declaresMinimum = /G54\s*:\s*XY\s+at\s+part\s+bounds\s+minimum/i.test(code);
+        datum = declaresMinimum || (minX >= -5 && minY >= -5) ? "front_left" : "center";
+        patch.workpiece = fitWorkpiece(parseRes, datum);
       }
       this.exampleId = null;
       this.programName = (opts?.programName ?? "").trim() || "自定义程序";
       this.playing = opts?.keepPlay ? this.playing : false;
       this.originDatum = datum;
-      this.workpiece = newWorkpiece;
       Object.assign(this, patch);
     },
 
@@ -196,6 +217,9 @@ export const useSimStore = defineStore("sim", {
     },
 
     setOriginDatum(datum: OriginDatum) {
+      if (datum !== this.originDatum) {
+        this.workpiece = { ...this.workpiece, offsetX: 0, offsetY: 0 };
+      }
       this.originDatum = datum;
     },
 
@@ -205,22 +229,7 @@ export const useSimStore = defineStore("sim", {
 
     autoFitWorkpiece() {
       if (!this.parseResult || this.parseResult.moves.length === 0) return;
-      const { minX, maxX, minY, maxY, minZ } = this.parseResult.bounds;
-      const depthCut = Math.abs(Math.min(0, minZ));
-      const isFL = this.originDatum === "front_left";
-      let newW: number;
-      let newD: number;
-      const newH = Math.max(20, Math.ceil(depthCut + 10));
-      if (isFL) {
-        newW = Math.max(80, Math.ceil(Math.max(maxX + 25, maxX - minX + 30)));
-        newD = Math.max(80, Math.ceil(Math.max(maxY + 25, maxY - minY + 30)));
-      } else {
-        const maxAbsX = Math.max(Math.abs(minX), Math.abs(maxX));
-        const maxAbsY = Math.max(Math.abs(minY), Math.abs(maxY));
-        newW = Math.max(80, Math.ceil(maxAbsX * 2 + 30));
-        newD = Math.max(80, Math.ceil(maxAbsY * 2 + 30));
-      }
-      this.workpiece = { width: newW, depth: newD, height: newH };
+      this.workpiece = fitWorkpiece(this.parseResult, this.originDatum);
     },
 
     play() {

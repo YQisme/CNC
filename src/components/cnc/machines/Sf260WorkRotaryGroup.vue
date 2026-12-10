@@ -10,10 +10,10 @@ const aRef = shallowRef<THREE.Group | null>(null);
 const cRef = shallowRef<THREE.Group | null>(null);
 
 const cx = computed(() =>
-  sim.originDatum === "front_left" ? sim.workpiece.width / 2 : 0,
+  (sim.originDatum === "front_left" ? sim.workpiece.width / 2 : 0) + (sim.workpiece.offsetX ?? 0),
 );
 const cz = computed(() =>
-  sim.originDatum === "front_left" ? -sim.workpiece.depth / 2 : 0,
+  (sim.originDatum === "front_left" ? -sim.workpiece.depth / 2 : 0) - (sim.workpiece.offsetY ?? 0),
 );
 
 const { onBeforeRender } = useLoop();

@@ -49,13 +49,13 @@ const view = useViewStore();
 const workpiece = computed(() => sim.workpiece);
 const originDatum = computed(() => sim.originDatum);
 const cx = computed(() =>
-  originDatum.value === "front_left" ? workpiece.value.width / 2 : 0,
+  (originDatum.value === "front_left" ? workpiece.value.width / 2 : 0) + (workpiece.value.offsetX ?? 0),
 );
 const cy = computed(() =>
-  originDatum.value === "front_left" ? workpiece.value.depth / 2 : 0,
+  (originDatum.value === "front_left" ? workpiece.value.depth / 2 : 0) + (workpiece.value.offsetY ?? 0),
 );
 const cz = computed(() =>
-  originDatum.value === "front_left" ? -workpiece.value.depth / 2 : 0,
+  (originDatum.value === "front_left" ? -workpiece.value.depth / 2 : 0) - (workpiece.value.offsetY ?? 0),
 );
 const h = computed(() => workpiece.value.height);
 const bridgeY = computed(() => h.value + 95);
