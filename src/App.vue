@@ -81,7 +81,7 @@ onUnmounted(() => window.removeEventListener("hashchange", updatePage));
       <a v-else class="product-link" href="#/product">加工历史</a>
       <a
         class="src-link"
-        href="https://code.yzkj.hk/yq/cnc"
+        href="https://github.com/YQisme/cnc"
         target="_blank"
         rel="noreferrer"
       >
