@@ -25,11 +25,10 @@ jobs:
           node-version: 24
           cache: yarn
       - uses: actions/configure-pages@v5
-        id: pages
       - run: yarn install --frozen-lockfile
       - run: yarn build
         env:
-          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_BASE_PATH: './'
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
